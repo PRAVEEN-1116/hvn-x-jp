@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#05070B">
+    <title>HEAVEN SOCIETY — Admin Panel</title>
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Orbitron:wght@500;600;700;800;900&amp;display=swap">
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/admin.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <img class="brand-logo" src="/logo.png" alt="HEAVEN SOCIETY logo" width="52" height="52">
+            <div class="brand-copy">
+                <h1 class="brand-title">HEAVEN <span class="accent">SOCIETY</span></h1>
+                <p class="brand-sub">HVN · Admin Panel</p>
+            </div>
+        </div>
+        <div class="topbar-status">
+            <span id="admin-session-badge" class="chip chip-muted">Checking session…</span>
+            <a class="btn btn-ghost btn-small" href="/">Dashboard</a>
+            <button id="admin-logout-btn" class="btn btn-ghost btn-small hidden" type="button">Log out</button>
+        </div>
+    </header>
+
+    <main>
+        <section id="admin-disabled" class="login-gate hidden" aria-labelledby="disabled-title">
+            <div class="login-card panel">
+                <img class="login-logo" src="/logo.png" alt="HEAVEN SOCIETY logo" width="96" height="96">
+                <p class="eyebrow">ADMIN PANEL DISABLED</p>
+                <h1 id="disabled-title" class="login-title">Admin <span class="accent">Locked</span></h1>
+                <p class="muted login-lead">Set the <code>ADMIN_PASSWORD</code> environment variable (minimum 8 characters) on the server and restart the engine to enable the admin panel.</p>
+                <p class="login-foot muted small">ADMIN_PASSWORD is read only on the server and is never sent to this page.</p>
+            </div>
+        </section>
+
+        <section id="admin-login-gate" class="login-gate hidden" aria-labelledby="admin-login-title">
+            <div class="login-card panel">
+                <img class="login-logo" src="/logo.png" alt="HEAVEN SOCIETY logo" width="96" height="96">
+                <p class="eyebrow">HVN LICENSE ADMINISTRATION</p>
+                <h1 id="admin-login-title" class="login-title">Admin <span class="accent">Access</span></h1>
+                <p class="muted login-lead">Enter the server's <code>ADMIN_PASSWORD</code> to generate and manage HEAVEN SOCIETY license keys.</p>
+                <form id="admin-login-form" class="login-form" autocomplete="off">
+                    <label for="admin-password-input">Admin password</label>
+                    <input id="admin-password-input" name="password" type="password" maxlength="200" autocomplete="current-password" required>
+                    <button id="admin-login-submit" class="btn btn-primary btn-block" type="submit">Unlock Admin Panel</button>
+                </form>
+                <p id="admin-login-error" class="form-error hidden" role="alert"></p>
+                <p class="login-foot muted small">Admin sessions are stored server-side and kept in a secure HttpOnly cookie for up to 30 days, so they survive refreshes and server restarts until you log out. The password itself is never stored in the browser.</p>
+            </div>
+        </section>
+
+        <div id="admin-shell" class="admin-shell hidden">
+            <div id="admin-alert" class="alert hidden" role="alert"></div>
+
+            <section class="panel" aria-labelledby="license-gen-title">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">Key factory</p>
+                        <h2 id="license-gen-title">Generate License Key</h2>
+                        <p class="muted small">Keys use the <code>HS-XXXX-XXXX-XXXX</code> format, never expire and stay active until you revoke or delete them.</p>
+                    </div>
+                </div>
+                <form id="license-generate-form" class="admin-generate-form" autocomplete="off">
+                    <label for="license-label-input">Label (optional)
+                        <input id="license-label-input" name="label" type="text" maxlength="64" placeholder="e.g. member name or note" autocomplete="off">
+                    </label>
+                    <button id="license-generate-btn" class="btn btn-primary" type="submit">Generate New Key</button>
+                </form>
+                <div id="generated-key-wrap" class="admin-key-output hidden">
+                    <span class="eyebrow">New key — copy it now</span>
+                    <span id="generated-key-value" class="key-display"></span>
+                    <button id="generated-key-copy" class="btn btn-ghost btn-small" type="button">Copy key</button>
+                </div>
+                <p class="muted small admin-foot-note" id="generated-key-note">The full key is shown here for convenience. You can also view it in the license table below. License logins never expire; only revoking or deleting a key removes access.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="license-list-title">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">Access control</p>
+                        <h2 id="license-list-title">License Keys</h2>
+                        <p class="muted small">View active keys, revoke a key (immediately signs that license out) or delete it permanently.</p>
+                    </div>
+                    <div class="log-controls">
+                        <div class="log-filters" role="group" aria-label="Filter licenses">
+                            <button class="filter-btn is-active" type="button" data-license-filter="all" aria-pressed="true">All</button>
+                            <button class="filter-btn" type="button" data-license-filter="active" aria-pressed="false">Active</button>
+                            <button class="filter-btn" type="button" data-license-filter="revoked" aria-pressed="false">Revoked</button>
+                        </div>
+                        <button id="admin-refresh-btn" class="btn btn-ghost btn-small" type="button">Refresh</button>
+                    </div>
+                </div>
+                <div class="summary" aria-label="License summary">
+                    <article class="stat">
+                        <span class="stat-label">Total</span>
+                        <strong id="license-count-total">–</strong>
+                    </article>
+                    <article class="stat stat-ok">
+                        <span class="stat-label">Active</span>
+                        <strong id="license-count-active">–</strong>
+                    </article>
+                    <article class="stat stat-bad">
+                        <span class="stat-label">Revoked</span>
+                        <strong id="license-count-revoked">–</strong>
+                    </article>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">License key</th>
+                                <th scope="col">Label</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Created</th>
+                                <th scope="col">Revoked</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="license-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="audit-title">
+                <div class="panel-head">
+                    <div>
+                        <p class="eyebrow">Traceability</p>
+                        <h2 id="audit-title">Audit Log</h2>
+                        <p class="muted small">Admin and license actions, newest first. Keys are masked and secrets are never recorded.</p>
+                    </div>
+                    <button id="audit-refresh-btn" class="btn btn-ghost btn-small" type="button">Refresh audit</button>
+                </div>
+                <div id="audit-list" class="audit-list"></div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        HEAVEN SOCIETY · HVN License Admin — ADMIN_PASSWORD, bot tokens and API keys are never exposed by this page.
+    </footer>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+tokens*.txt
+
+# Logs / runtime
+*.log
+npm-debug.log*
+logs/
+coverage/
+
+# Phase 2 runtime data (license keys, audit log, bot settings)
+# Never commit real license keys or admin/audit data.
+data/
+*.license-backup
+audit-log.json
+licenses.json
+bot-settings.json

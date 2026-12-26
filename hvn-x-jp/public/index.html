@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#03060D">
+    <title>HEAVEN SOCIETY — HVN × JP Member VC Control</title>
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Orbitron:wght@500;600;700;800;900&amp;display=swap">
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/dashboard.js" defer></script>
+</head>
+<body>
+    <div class="scene-bg" aria-hidden="true">
+        <div class="scene-glow scene-glow-a"></div>
+        <div class="scene-glow scene-glow-b"></div>
+        <div class="scene-grid"></div>
+    </div>
+
+    <header class="topbar">
+        <div class="brand">
+            <img class="brand-logo" src="/logo.png" alt="HEAVEN SOCIETY logo" width="52" height="52">
+            <div class="brand-copy">
+                <h1 class="brand-title">HEAVEN <span class="accent">SOCIETY</span></h1>
+                <p class="brand-sub">HVN × JP · Member VC Control</p>
+            </div>
+        </div>
+        <div class="topbar-status">
+            <span id="stream-badge" class="chip chip-muted" title="Live log stream status">Logs: offline</span>
+            <span id="refresh-badge" class="chip chip-muted" title="Last successful bot list refresh">Not refreshed</span>
+            <button id="refresh-btn" class="btn btn-ghost btn-small" type="button">Refresh now</button>
+            <a class="btn btn-ghost btn-small" href="/admin">Admin</a>
+            <button id="logout-btn" class="btn btn-ghost btn-small hidden" type="button">Log out</button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <section id="login-gate" class="login-gate" aria-labelledby="login-title">
+            <div class="login-card panel">
+                <img class="login-logo" src="/logo.png" alt="HEAVEN SOCIETY logo" width="96" height="96">
+                <p class="eyebrow">HVN × JP MEMBER VC CONTROL</p>
+                <h1 id="login-title" class="login-title">HEAVEN <span class="accent">SOCIETY</span></h1>
+                <p class="muted login-lead">Enter an active license key to unlock the control dashboard.</p>
+                <form id="license-form" class="login-form" autocomplete="off">
+                    <label for="license-key-input">License key</label>
+                    <input id="license-key-input" name="license" type="text" placeholder="HS-XXXX-XXXX-XXXX" maxlength="32" autocomplete="off" spellcheck="false" autocapitalize="characters" required>
+                    <button id="license-submit" class="btn btn-primary btn-block" type="submit">Unlock Dashboard</button>
+                </form>
+                <p id="login-error" class="form-error hidden" role="alert"></p>
+                <p class="login-foot muted small">Keys have no expiry date and stay active until manually revoked or deleted. Signing in creates a persistent server-side session kept in a secure HttpOnly cookie for up to 30 days, so refreshes, new tabs and server restarts keep you signed in. Need a key? Open the <a href="/admin">Admin panel</a>.</p>
+            </div>
+        </section>
+
+        <div id="dashboard-shell" class="dashboard-shell hidden">
+            <aside class="sidebar" aria-label="Dashboard navigation">
+                <div class="sidebar-brand">
+                    <img class="brand-logo sidebar-logo" src="/logo.png" alt="HEAVEN SOCIETY logo" width="46" height="46">
+                    <div class="sidebar-brand-copy">
+                        <p class="sidebar-kicker">HEAVEN <span class="accent">SOCIETY</span></p>
+                        <p class="sidebar-title">HVN <span class="brand-x">×</span> JP</p>
+                    </div>
+                </div>
+                <p class="sidebar-tag">Member VC Control · Phase 3</p>
+
+                <nav class="sidebar-nav" aria-label="Sections">
+                    <button class="nav-btn is-active" type="button" data-tab="dashboard" aria-current="page">
+                        <span class="nav-index" aria-hidden="true">01</span>
+                        <span class="nav-text">Dashboard</span>
+                    </button>
+                    <button class="nav-btn" type="button" data-tab="bots">
+                        <span class="nav-index" aria-hidden="true">02</span>
+                        <span class="nav-text">Bot Manager</span>
+                    </button>
+                    <button class="nav-btn" type="button" data-tab="voice">
+                        <span class="nav-index" aria-hidden="true">03</span>
+                        <span class="nav-text">Live Voice &amp; TTS</span>
+                    </button>
+                    <button class="nav-btn" type="button" data-tab="soundboard">
+                        <span class="nav-index" aria-hidden="true">04</span>
+                        <span class="nav-text">Soundboard</span>
+                    </button>
+                    <button class="nav-btn" type="button" data-tab="access">
+                        <span class="nav-index" aria-hidden="true">05</span>
+                        <span class="nav-text">Access Control</span>
+                        <span class="nav-lock" aria-hidden="true">ADMIN</span>
+                    </button>
+                    <button class="nav-btn" type="button" data-tab="about">
+                        <span class="nav-index" aria-hidden="true">06</span>
+                        <span class="nav-text">About</span>
+                    </button>
+                </nav>
+
+                <div class="sidebar-foot">
+                    <p class="sidebar-foot-title">Fleet link</p>
+                    <p id="sidebar-fleet" class="sidebar-fleet">No bots loaded</p>
+                    <p class="sidebar-foot-note">1 bot per active VC · Auto-Mute on every occupied bot</p>
+                </div>
+            </aside>
+
+            <div class="workspace">
+                <div id="alert" class="alert hidden" role="alert"></div>
+
+                <!-- 01 · Dashboard overview + global VC bar + live logs -->
+                <section class="tab-view" data-tab-view="dashboard" aria-label="Dashboard overview">
+                    <div class="view-head">
+                        <div>
+                            <p class="eyebrow">Fleet overview</p>
+                            <h2>Command Dashboard</h2>
+                            <p class="muted small">Monitor every bot, steer the whole fleet and send all online bots into one voice channel or pull them out. Phase 3 voice controls stay active per bot.</p>
+                        </div>
+                    </div>
+
+                    <section class="master-bar panel" aria-labelledby="master-title">
+                        <div class="master-copy">
+                            <p class="eyebrow">Fleet command</p>
+                            <h2 id="master-title">Master Control Bar</h2>
+                            <p class="muted small">Launch, stop, restart or disconnect every bot. Bot startups are staggered to avoid Discord rate limits.</p>
+                        </div>
+                        <div class="master-actions">
+                            <button id="master-start-all" class="btn btn-primary" type="button" data-master="start-all">Start All</button>
+                            <button id="master-stop-all" class="btn btn-stop" type="button" data-master="stop-all">Stop All</button>
+                            <button id="master-restart-all" class="btn btn-restart" type="button" data-master="restart-all">Restart All</button>
+                            <button id="master-leave-vc" class="btn btn-ghost" type="button" data-master="leave-all-vc">Leave All VC</button>
+                        </div>
+                    </section>
+
+                    <section class="summary" aria-label="Fleet summary">
+                        <article class="stat">
+                            <span class="stat-label">Total</span>
+                            <strong id="stat-total">–</strong>
+                        </article>
+                        <article class="stat stat-ok">
+                            <span class="stat-label">Running</span>
+                            <strong id="stat-running">–</strong>
+                        </article>
+                        <article class="stat stat-ok">
+                            <span class="stat-label">Connected</span>
+                            <strong id="stat-connected">–</strong>
+                        </article>
+                        <article class="stat stat-warn">
+                            <span class="stat-label">Recovering</span>
+                            <strong id="stat-recovering">–</strong>
+                        </article>
+                        <article class="stat stat-bad">
+                            <span class="stat-label">Failed</span>
+                            <strong id="stat-failed">–</strong>
+                        </article>
+                        <article class="stat">
+                            <span class="stat-label">Stopped</span>
+                            <strong id="stat-stopped">–</strong>
+                        </article>
+                    </section>
+
+                    <section class="panel global-bar" aria-labelledby="global-title">
+                        <div class="panel-head">
+                            <div>
+                                <p class="eyebrow">Fleet voice command</p>
+                                <h2 id="global-title">Global Join All / Leave All</h2>
+                                <p class="muted small">Load the guild's voice channels from any online bot, then force every online bot into one channel at once or disconnect all of them. Join All intentionally bypasses the 1-bot-per-VC Auto-Join distribution.</p>
+                            </div>
+                        </div>
+                        <div class="global-controls">
+                            <label class="field" for="global-guild-id">
+                                <span>Guild ID</span>
+                                <input id="global-guild-id" type="text" inputmode="numeric" placeholder="Discord server (guild) ID" autocomplete="off" spellcheck="false">
+                            </label>
+                            <label class="field" for="global-vc-select">
+                                <span>Target voice channel</span>
+                                <select id="global-vc-select" aria-label="Target voice channel">
+                                    <option value="">Load a server to list voice channels</option>
+                                </select>
+                            </label>
+                            <label class="field" for="global-vc-id">
+                                <span>Manual channel ID (fallback)</span>
+                                <input id="global-vc-id" type="text" inputmode="numeric" placeholder="e.g. 123456789012345678" autocomplete="off" spellcheck="false">
+                            </label>
+                            <div class="global-actions">
+                                <button id="global-load-server" class="btn btn-ghost" type="button">Load VCs</button>
+                                <button id="global-join-all" class="btn btn-primary" type="button">Join All Bots</button>
+                                <button id="global-leave-all" class="btn btn-stop" type="button">Leave All VCs</button>
+                            </div>
+                        </div>
+                        <p id="global-targets" class="global-targets">Online Join All / Leave All targets: loading bots...</p>
+                        <p id="global-status" class="global-status" role="status" aria-live="polite">Load the guild's voice channels, then send every online bot into one VC or pull them all out.</p>
+                    </section>
+
+                    <section class="panel logs-panel" aria-labelledby="logs-title">
+                        <div class="panel-head">
+                            <div>
+                                <p class="eyebrow">HEAVEN SOCIETY telemetry</p>
+                                <h2 id="logs-title">Live log console</h2>
+                                <p class="muted small">Streamed from the engine with tokens, license keys and secrets redacted. Newest entries are at the bottom.</p>
+                            </div>
+                            <div class="log-controls">
+                                <div class="log-filters" role="group" aria-label="Filter log level">
+                                    <button class="filter-btn is-active" type="button" data-log-filter="all" aria-pressed="true">All</button>
+                                    <button class="filter-btn" type="button" data-log-filter="info" aria-pressed="false">Info</button>
+                                    <button class="filter-btn" type="button" data-log-filter="warn" aria-pressed="false">Warn</button>
+                                    <button class="filter-btn" type="button" data-log-filter="error" aria-pressed="false">Error</button>
+                                </div>
+                                <label class="check"><input id="log-autoscroll" type="checkbox" checked> Auto-scroll</label>
+                                <label class="check"><input id="log-paused" type="checkbox"> Pause view</label>
+                                <button id="log-clear" class="btn btn-ghost btn-small" type="button">Clear view</button>
+                            </div>
+                        </div>
+                        <div id="log-stream" class="log-stream" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+                    </section>
+                </section>
+
+                <!-- 02 · Bot Manager -->
+                <section class="tab-view hidden" data-tab-view="bots" aria-label="Bot Manager">
+                    <div class="view-head">
+                        <div>
+                            <p class="eyebrow">Independent bots</p>
+                            <h2>Bot Manager</h2>
+                            <p class="muted small">Each card controls one bot independently: lifecycle, presence, Server ID / Guild ID lookup, voice channel join and leave, plus Phase 3 Auto-Join and Auto-Mute controls. Live microphone relay and manual TTS live in the Live Voice &amp; TTS tab.</p>
+                        </div>
+                    </div>
+
+                    <section id="add-bot-panel" class="panel add-bot-panel hidden" aria-labelledby="add-bot-title">
+                        <div class="panel-head">
+                            <div>
+                                <p class="eyebrow">Admin only · live bot token</p>
+                                <h3 id="add-bot-title">+ Add Bot</h3>
+                                <p class="muted small">Add an official Discord bot token to start a new bot live without editing <code>.env</code> or restarting the server. The token is saved server-side in <code>data/bots.json</code> and is never shown again in API responses or logs.</p>
+                            </div>
+                            <span class="chip chip-warn" id="add-bot-admin-chip">Admin locked</span>
+                        </div>
+                        <div id="add-bot-locked" class="notice hidden">Checking admin session…</div>
+                        <form id="add-bot-form" class="add-bot-form hidden" autocomplete="off">
+                            <label class="field" for="add-bot-name">
+                                <span>Bot Name</span>
+                                <input id="add-bot-name" name="bot-name" type="text" maxlength="64" placeholder="e.g. Night Watch" autocomplete="off" required>
+                            </label>
+                            <label class="field" for="add-bot-token">
+                                <span>Discord Bot Token</span>
+                                <input id="add-bot-token" name="bot-token" type="password" maxlength="512" placeholder="Official Discord bot token" autocomplete="new-password" spellcheck="false" required>
+                            </label>
+                            <label class="field" for="add-bot-guild-id">
+                                <span>Default Guild ID (optional)</span>
+                                <input id="add-bot-guild-id" name="bot-guild-id" type="text" inputmode="numeric" maxlength="25" placeholder="Discord server (guild) ID" autocomplete="off" spellcheck="false">
+                            </label>
+                            <div class="add-bot-actions">
+                                <button id="add-bot-submit" class="btn btn-primary" type="submit">Add &amp; Start Bot</button>
+                                <span class="muted small">Only official bot tokens — never user/self-bot tokens.</span>
+                            </div>
+                        </form>
+                        <p id="add-bot-error" class="form-error hidden" role="alert"></p>
+                    </section>
+
+                    <div id="bots" class="bot-grid"></div>
+                    <div id="empty-bots" class="empty panel hidden">
+                        <p><strong>No bots configured yet.</strong></p>
+                        <p class="muted">Add a bot live with <strong>+ Add Bot</strong> above while signed in as admin, or add one or more bot accounts to your <code>.env</code> file and restart the engine:</p>
+                        <pre><code>BOTS=main,helper
+BOT_MAIN_TOKEN=your_official_discord_bot_token
+BOT_MAIN_ACTIVITY_TYPE=watching
+BOT_MAIN_ACTIVITY_TEXT=HVN × JP
+BOT_MAIN_STATUS=online
+BOT_HELPER_TOKEN=your_second_official_bot_token</code></pre>
+                        <p class="muted small">Only official Discord bot tokens from the Discord Developer Portal are supported. Never paste user/self-bot tokens here.</p>
+                    </div>
+                </section>
+
+                <!-- 03 · Live Voice & TTS -->
+                <section class="tab-view hidden" data-tab-view="voice" aria-label="Live Voice and TTS">
+                    <div class="view-head">
+                        <div>
+                            <p class="eyebrow">Phase 3 audio</p>
+                            <h2>Live Voice &amp; TTS</h2>
+                            <p class="muted small">One card per bot for live microphone relay and manual text-to-speech. Relay and TTS play into whichever voice channel that bot currently occupies; join a channel from Bot Manager first.</p>
+                        </div>
+                    </div>
+                    <div id="empty-voice" class="empty panel">
+                        <p><strong>No bots configured yet.</strong></p>
+                        <p class="muted small">Add bot accounts in <code>.env</code> and restart the engine. Relay and TTS controls appear here per bot.</p>
+                    </div>
+                    <div id="voice-bots" class="bot-grid voice-grid"></div>
+                </section>
+
+                <!-- 04 · Soundboard -->
+                <section class="tab-view hidden" data-tab-view="soundboard" aria-label="Soundboard">
+                    <div class="view-head">
+                        <div>
+                            <p class="eyebrow">Clip library</p>
+                            <h2>Soundboard</h2>
+                            <p class="muted small">Upload MP3, WAV or OGG clips and play them on every connected bot at once (including dynamically added bots and bots sharing one voice channel) or on one selected bot. Every bot gets its own independent audio player.</p>
+                        </div>
+                    </div>
+
+                    <section class="glass-card soundboard-card" aria-labelledby="soundboard-upload-title">
+                        <div class="panel-head">
+                            <div>
+                                <p class="eyebrow">Add a clip</p>
+                                <h3 id="soundboard-upload-title">Upload audio</h3>
+                                <p id="soundboard-limits" class="muted small">Accepted formats: MP3, WAV and OGG.</p>
+                            </div>
+                        </div>
+                        <form id="soundboard-form" class="soundboard-form" autocomplete="off">
+                            <label class="field" for="soundboard-label">Clip label
+                                <input id="soundboard-label" name="label" type="text" maxlength="64" placeholder="e.g. Airhorn" required>
+                            </label>
+                            <label class="field" for="soundboard-file">Audio file (MP3, WAV, OGG)
+                                <input id="soundboard-file" name="file" type="file" accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg" required>
+                            </label>
+                            <button id="soundboard-upload" class="btn btn-primary" type="submit">Upload Clip</button>
+                        </form>
+                        <p id="soundboard-form-error" class="form-error hidden" role="alert"></p>
+                    </section>
+
+                    <section class="glass-card soundboard-card" aria-labelledby="soundboard-controls-title">
+                        <div class="panel-head">
+                            <div>
+                                <p class="eyebrow">Playback target</p>
+                                <h3 id="soundboard-controls-title">Playback controls</h3>
+                                <p class="muted small">“All Connected Bots” plays on every managed bot that is currently in a voice channel. Bots outside voice are reported as skipped instead of failing the whole play request.</p>
+                            </div>
+                        </div>
+                        <div class="soundboard-controls">
+                            <label class="field" for="soundboard-target">Target
+                                <select id="soundboard-target">
+                                    <option value="all">All Connected Bots</option>
+                                </select>
+                            </label>
+                            <label class="field soundboard-volume-field" for="soundboard-volume">Master volume
+                                <span class="soundboard-volume-wrap">
+                                    <input id="soundboard-volume" type="range" min="0" max="100" step="1" value="100">
+                                    <output id="soundboard-volume-value" for="soundboard-volume">100%</output>
+                                </span>
+                            </label>
+                            <button id="soundboard-stop" class="btn btn-stop" type="button">Stop All</button>
+                        </div>
+                        <div id="soundboard-status" class="soundboard-status hidden" role="status" aria-live="polite"></div>
+                        <ul id="soundboard-results" class="soundboard-results hidden" aria-label="Soundboard playback results"></ul>
+                    </section>
+
+                    <section class="glass-card soundboard-card" aria-labelledby="soundboard-library-title">
+                        <div class="panel-head">
+                            <div>
+                                <p class="eyebrow">Stored clips</p>
+                                <h3 id="soundboard-library-title">Clip library</h3>
+                                <p id="soundboard-summary" class="muted small">Clips are stored on the server and shared by every dashboard session.</p>
+                            </div>
+                        </div>
+                        <p id="soundboard-empty" class="empty-row">No clips uploaded yet. Add an MP3, WAV or OGG file above.</p>
+                        <ul id="soundboard-clips" class="soundboard-clips" aria-label="Soundboard clips"></ul>
+                    </section>
+                </section>
+
+                <!-- 05 · Access Control (admin only) -->
+                <section class="tab-view hidden" data-tab-view="access" aria-label="Access Control">
+                    <div class="view-head">
+                        <div>
+                            <p class="eyebrow">Admin only</p>
+                            <h2>Access Control</h2>
+                            <p class="muted small">Generate, view, revoke and delete license keys and check session status. Admin actions require the server's <code>ADMIN_PASSWORD</code> and a separate persistent admin session.</p>
+                        </div>
+                    </div>
+
+                    <div id="access-loading" class="notice hidden">Checking admin session…</div>
+
+                    <div id="access-disabled" class="notice notice-bad hidden">
+                        <strong>Admin panel is disabled on the server.</strong> Set <code>ADMIN_PASSWORD</code> (minimum 8 characters) in the server environment and restart the engine to manage license keys here.
+                    </div>
+
+                    <div id="access-lock" class="glass-card access-lock hidden">
+                        <p class="eyebrow">Admin sign-in</p>
+                        <h3>Unlock Access Control</h3>
+                        <form id="access-login-form" class="login-form" autocomplete="off">
+                            <label for="access-password-input">Admin password</label>
+                            <input id="access-password-input" name="admin-password" type="password" maxlength="200" autocomplete="current-password" required>
+                            <button id="access-login-btn" class="btn btn-primary" type="submit">Unlock Access Control</button>
+                        </form>
+                        <p id="access-login-error" class="form-error hidden" role="alert"></p>
+                        <p class="muted small">The admin session is stored server-side and kept in a secure HttpOnly cookie for up to 30 days, so it survives refreshes and restarts until you sign out. The password itself is never stored in the browser.</p>
+                    </div>
+
+                    <div id="access-panel" class="access-panel hidden">
+                        <section class="glass-card access-session" aria-labelledby="access-session-title">
+                            <div class="panel-head">
+                                <div>
+                                    <p class="eyebrow">Session status</p>
+                                    <h3 id="access-session-title">Persistent access</h3>
+                                </div>
+                                <div class="topbar-status">
+                                    <span id="access-admin-badge" class="chip chip-ok">Admin active</span>
+                                </div>
+                            </div>
+                            <div class="access-status-grid">
+                                <div class="access-status-cell">
+                                    <span class="stat-label">License session</span>
+                                    <p id="access-license-session" class="access-status-text">–</p>
+                                </div>
+                                <div class="access-status-cell">
+                                    <span class="stat-label">Admin session</span>
+                                    <p id="access-admin-session" class="access-status-text">–</p>
+                                </div>
+                            </div>
+                            <div class="voice-row">
+                                <button id="access-refresh" class="btn btn-ghost btn-small" type="button">Refresh keys</button>
+                                <button id="access-logout" class="btn btn-stop btn-small" type="button">End admin session</button>
+                            </div>
+                        </section>
+
+                        <div id="access-alert" class="alert hidden" role="status" aria-live="polite"></div>
+
+                        <section class="glass-card" aria-labelledby="access-generate-title">
+                            <div class="panel-head">
+                                <div>
+                                    <p class="eyebrow">Key factory</p>
+                                    <h3 id="access-generate-title">Generate license key</h3>
+                                    <p class="muted small">Keys use the <code>HS-XXXX-XXXX-XXXX</code> format, never expire and stay active until you revoke or delete them.</p>
+                                </div>
+                            </div>
+                            <form id="access-generate-form" class="admin-generate-form" autocomplete="off">
+                                <label for="access-label-input">Label (optional)
+                                    <input id="access-label-input" name="label" type="text" maxlength="64" placeholder="e.g. member name or note" autocomplete="off">
+                                </label>
+                                <button id="access-generate-btn" class="btn btn-primary" type="submit">Generate Key</button>
+                            </form>
+                            <div id="access-key-output" class="admin-key-output hidden">
+                                <span class="eyebrow">New key — copy it now</span>
+                                <span id="access-key-value" class="key-display"></span>
+                                <button id="access-key-copy" class="btn btn-ghost btn-small" type="button">Copy key</button>
+                            </div>
+                            <p class="muted small admin-foot-note">Revoking or deleting a key immediately invalidates its active sessions everywhere, including signed-in dashboards on other devices.</p>
+                        </section>
+
+                        <section class="glass-card" aria-labelledby="access-list-title">
+                            <div class="panel-head">
+                                <div>
+                                    <p class="eyebrow">Access control</p>
+                                    <h3 id="access-list-title">License keys</h3>
+                                    <p class="muted small">View active keys, revoke a key (immediately signs that license out) or delete it permanently.</p>
+                                </div>
+                            </div>
+                            <div class="summary access-summary" aria-label="License summary">
+                                <article class="stat">
+                                    <span class="stat-label">Total</span>
+                                    <strong id="access-count-total">–</strong>
+                                </article>
+                                <article class="stat stat-ok">
+                                    <span class="stat-label">Active</span>
+                                    <strong id="access-count-active">–</strong>
+                                </article>
+                                <article class="stat stat-bad">
+                                    <span class="stat-label">Revoked</span>
+                                    <strong id="access-count-revoked">–</strong>
+                                </article>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">License key</th>
+                                            <th scope="col">Label</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col">Created</th>
+                                            <th scope="col">Revoked</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="access-license-list"></tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                </section>
+
+                <!-- 06 · About / operating guide -->
+                <section class="tab-view hidden" data-tab-view="about" aria-label="About and operating guide">
+                    <div class="view-head">
+                        <div>
+                            <p class="eyebrow">Field guide</p>
+                            <h2>About &amp; Operating Guide</h2>
+                            <p class="muted small">How the 1-bot-per-VC Auto-Join distribution, Auto-Mute logic, Live Mic Relay, Manual TTS and persistent sessions work.</p>
+                        </div>
+                    </div>
+                    <div class="about-grid">
+                        <article class="glass-card about-card">
+                            <span class="about-tag">01 · Auto-Join distribution</span>
+                            <h3>One bot per active voice channel</h3>
+                            <p>Each bot with Auto-Join enabled watches one server (Guild ID). When non-bot members join a voice channel in that server, idle Auto-Join bots pick active channels one at a time so that <strong>exactly one managed bot occupies each active voice channel</strong>.</p>
+                            <ul>
+                                <li><strong>Sticky occupied VC:</strong> a bot already sitting in a voice channel with any non-bot member stays there even when another channel becomes busier or newly active.</li>
+                                <li><strong>Skips occupied channels:</strong> a bot never auto-joins a channel that another managed bot already occupies or is claiming; only idle/disconnected bots claim newly active channels.</li>
+                                <li><strong>Auto-Mute stays on:</strong> every occupied bot keeps its own Auto-Mute watchdog active.</li>
+                                <li><strong>Auto-leave / switch:</strong> a bot disconnects when no non-bot members are left anywhere in the guild, and a bot whose own channel empties switches to the most populated free active channel (or leaves when none is available).</li>
+                                <li><strong>Forced Join All bypasses distribution:</strong> the Dashboard's Join All Bots button sends every online bot into the selected channel simultaneously, even if they stack.</li>
+                            </ul>
+                        </article>
+
+                        <article class="glass-card about-card">
+                            <span class="about-tag">07 · Dynamic bots &amp; removal</span>
+                            <h3>Admin Add / Remove Bot Token</h3>
+                            <p>Admins can add an official Discord bot token live from the <strong>Bot Manager</strong> tab using <strong>+ Add Bot</strong>. The engine registers and starts the bot immediately — no <code>.env</code> edit or server restart needed.</p>
+                            <ul>
+                                <li><strong>Persisted safely:</strong> new bot names, masked IDs and tokens live in <code>data/bots.json</code>, and tokens are never returned by the API or written to logs.</li>
+                                <li><strong>Admin-protected:</strong> adding and removing bots requires the separate admin session from <strong>Access Control</strong>; everyone else can only see masked metadata.</li>
+                                <li><strong>Remove Bot:</strong> dynamically added cards show a <strong>Remove Bot</strong> button with confirmation. Removing stops the bot, destroys its connection and clears its saved voice settings.</li>
+                            </ul>
+                        </article>
+
+                        <article class="glass-card about-card">
+                            <span class="about-tag">02 · Auto-Mute logic</span>
+                            <h3>Loud mic / bass / echo server-mute</h3>
+                            <p>Auto-Mute listens to speaking members through the voice receiver and measures loudness, peaks and clipping about once per second of sustained audio.</p>
+                            <ul>
+                                <li><strong>Sensitivity:</strong> Low / Medium / High control how loud or clipped audio must be before a member is muted.</li>
+                                <li><strong>Server-mute:</strong> a flagged member is muted with <code>setMute(true)</code> and the reason “Auto-muted: Loud mic / bass / echo detected”.</li>
+                                <li><strong>Never auto-unmutes:</strong> members stay muted until a moderator or the member unmutes themselves.</li>
+                                <li><strong>Per bot:</strong> enable Auto-Mute, choose a sensitivity and click Save Voice Controls. It applies live for that bot only and stays active on every occupied bot.</li>
+                            </ul>
+                        </article>
+
+                        <article class="glass-card about-card">
+                            <span class="about-tag">03 · Live Mic Relay</span>
+                            <h3>Browser microphone → Discord voice</h3>
+                            <p>Open <strong>Live Voice &amp; TTS</strong>, join a voice channel with a bot, then press <strong>Start Mic Relay</strong> and allow microphone access when the browser asks.</p>
+                            <ul>
+                                <li>Capture uses Web Audio at <code>48000</code> Hz, mixed to mono 16-bit PCM and streamed over a same-origin WebSocket (<code>/ws/voice-relay?bot=&lt;id&gt;</code>).</li>
+                                <li>One relay runs per bot; <strong>Stop Mic Relay</strong>, leaving the channel, starting TTS, restarting the bot or closing the tab cleans up the socket, microphone tracks and audio context.</li>
+                                <li>Relay audio goes only to the bot's current voice channel and requires a same-origin dashboard session.</li>
+                            </ul>
+                        </article>
+
+                        <article class="glass-card about-card">
+                            <span class="about-tag">04 · Manual TTS</span>
+                            <h3>Neural text-to-speech in voice</h3>
+                            <p>Type up to 500 characters in the Live Voice &amp; TTS card, choose a voice and press <strong>Speak</strong>.</p>
+                            <ul>
+                                <li>Built-in voices include <code>ta-IN-PallaviNeural</code>, <code>ta-IN-ValluvarNeural</code>, <code>en-IN-NeerjaNeural</code> and <code>en-IN-PrabhatNeural</code>.</li>
+                                <li>Speech is synthesized with Microsoft Edge neural voices, decoded through FFmpeg and played into the bot's current voice channel.</li>
+                                <li>TTS takes priority over a live mic relay on the same bot; the relay stops when TTS begins.</li>
+                            </ul>
+                        </article>
+
+                        <article class="glass-card about-card">
+                            <span class="about-tag">05 · Persistent sessions</span>
+                            <h3>License &amp; admin sessions that survive restarts</h3>
+                            <p>Login sessions are stored on the server (hashed tokens only) and referenced by a long-lived <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie valid for up to 30 days.</p>
+                            <ul>
+                                <li>On every page load the dashboard rechecks <code>/api/auth/me</code>, so refreshes, new tabs and server restarts keep you signed in.</li>
+                                <li>License keys never expire. Revoking or deleting a key immediately invalidates its active sessions and signs that license out on the next request.</li>
+                                <li><strong>Log out</strong> ends the license session server-side. <strong>Access Control</strong> holds the separate admin session, which ends when you click <strong>End admin session</strong>.</li>
+                            </ul>
+                        </article>
+
+                        <article class="glass-card about-card">
+                            <span class="about-tag">06 · Safety &amp; roles</span>
+                            <h3>Independent bots, strict security</h3>
+                            <ul>
+                                <li>Each bot is an independent official Discord bot client with its own presence, server lookup, voice connection, Auto-Join, Auto-Mute, relay and TTS state.</li>
+                                <li>Bot tokens, license keys, <code>ADMIN_PASSWORD</code> and session cookies are never exposed to the dashboard; logs are redacted.</li>
+                                <li>The page runs under a strict CSP with DOM-only rendering, no inline scripts, no inline styles and no inline event handlers.</li>
+                                <li>Use <strong>Access Control</strong> to generate keys for members, and the standalone <a href="/admin">Admin panel</a> remains available as a dedicated license manager.</li>
+                            </ul>
+                        </article>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        HEAVEN SOCIETY · HVN × JP Member VC Control — bot tokens, API keys, ADMIN_PASSWORD and session cookies are never exposed by this page.
+    </footer>
+</body>
+</html>
